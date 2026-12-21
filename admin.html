@@ -1,1 +1,218 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K-DRAMA WORLD ADMIN</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+body {
+  background:#09090d;
+  color:white;
+  font-family:Arial,sans-serif;
+  padding:25px;
+}
+.box {
+  max-width:450px;
+  margin:50px auto;
+  background:#191922;
+  padding:25px;
+  border-radius:15px;
+}
+input,button,textarea,select {
+  width:100%;
+  box-sizing:border-box;
+  padding:13px;
+  margin:9px 0;
+  border-radius:8px;
+  border:1px solid #444;
+}
+button {
+  background:#e50914;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+.hidden {display:none}
+</style>
+</head>
+
+<body>
+
+<div class="box" id="login">
+<h2>Admin Login</h2>
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button id="loginBtn">LOGIN</button>
+<p id="message"></p>
+</div>
+
+<div class="box hidden" id="dashboard">
+<h2>K-DRAMA WORLD</h2>
+<h3>Admin Dashboard</h3>
+<p>Welcome, Admin!</p>
+
+<input id="title" placeholder="Drama Title">
+<textarea id="description" placeholder="Description"></textarea>
+<input id="category" placeholder="Category">
+<input id="year" type="number" placeholder="Release Year">
+
+<label for="poster">Drama Poster</label>
+<input id="poster" type="file" accept="image/*">
+
+<button id="addBtn">ADD DRAMA</button>
+<button id="logoutBtn">LOGOUT</button>
+<p id="status"></p>
+</div>
+
+<script>
+const db = window.supabase.createClient(
+ "https://ellhrceasewpfthiobkj.supabase.co",
+ "sb_publishable_wZv-_GoAURO1YFe5BYXp_w_aGyw6IcJ"
+);
+
+const loginBox = document.getElementById("login");
+const dashboard = document.getElementById("dashboard");
+const message = document.getElementById("message");
+
+async function checkAdmin() {
+ const {data:{user}} = await db.auth.getUser();
+
+ if (!user) return;
+
+ const {data,error} = await db
+  .from("admin_users")
+  .select("user_id")
+  .eq("user_id",user.id)
+  .maybeSingle();
+
+ if (error || !data) {
+  await db.auth.signOut();
+  message.textContent = "Admin access denied.";
+  return;
+ }
+
+ loginBox.classList.add("hidden");
+ dashboard.classList.remove("hidden");
+}
+
+document.getElementById("loginBtn").onclick = async () => {
+ const {error} = await db.auth.signInWithPassword({
+  email:document.getElementById("email").value,
+  password:document.getElementById("password").value
+ });
+
+ if (error) {
+  message.textContent = error.message;
+  return;
+ }
+
+ await checkAdmin();
+};
+
+document.getElementById("addBtn").onclick = async () => {
+ const status = document.getElementById("status");
+ status.textContent = "Saving...";
+
+ try {
+  const {data:{user}} = await db.auth.getUser();
+
+  if (!user) {
+   status.textContent = "Please login first.";
+   return;
+  }
+
+  const {data:admin,error:adminError} = await db
+   .from("admin_users")
+   .select("user_id")
+   .eq("user_id",user.id)
+   .maybeSingle();
+
+  if (adminError || !admin) {
+   status.textContent = "Access denied.";
+   return;
+  }
+
+  const title = document.getElementById("title").value.trim();
+  const description = document.getElementById("description").value.trim();
+  const category = document.getElementById("category").value.trim();
+  const year = document.getElementById("year").value;
+  const posterFile = document.getElementById("poster").files[0];
+
+  if (!title || !description || !category || !year) {
+   status.textContent = "Please fill all drama details.";
+   return;
+  }
+
+  let posterUrl = null;
+
+  if (posterFile) {
+   if (!posterFile.type.startsWith("image/")) {
+    status.textContent = "Please select an image file.";
+    return;
+   }
+
+   if (posterFile.size > 5 * 1024 * 1024) {
+    status.textContent = "Poster must be smaller than 5 MB.";
+    return;
+   }
+
+   const extension = posterFile.name.split(".").pop();
+   const filePath = user.id + "/" + crypto.randomUUID() + "." + extension;
+
+   const {error:uploadError} = await db.storage
+    .from("drama-posters")
+    .upload(filePath,posterFile);
+
+   if (uploadError) {
+    status.textContent = "Poster upload error: " + uploadError.message;
+    return;
+   }
+
+   const {data:urlData} = db.storage
+    .from("drama-posters")
+    .getPublicUrl(filePath);
+
+   posterUrl = urlData.publicUrl;
+  }
+
+  const {error} = await db.from("dramas").insert({
+   title:title,
+   description:description,
+   category:category,
+   release_year:Number(year),
+   poster_url:posterUrl,
+   is_published:true
+  });
+
+  if (error) {
+   status.textContent = "Error: " + error.message;
+   return;
+  }
+
+  status.textContent = "Drama added successfully!";
+
+  document.getElementById("title").value = "";
+  document.getElementById("description").value = "";
+  document.getElementById("category").value = "";
+  document.getElementById("year").value = "";
+  document.getElementById("poster").value = "";
+
+ } catch (error) {
+  status.textContent = "Error: " + error.message;
+ }
+};
+
+document.getElementById("logoutBtn").onclick = async () => {
+ await db.auth.signOut();
+ location.reload();
+};
+
+checkAdmin();
+</script>
+
+</body>
+</html>
