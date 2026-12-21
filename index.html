@@ -85,7 +85,8 @@ function openDrama(d){
  document.getElementById("modalTitle").textContent=d.title;
   document.getElementById("modalPoster").src = d.poster || "";
   document.getElementById("modalPoster").style.display = d.poster ? "block" : "none";
- document.getElementById("modalDesc").textContent=d.description;
+ document.getElementById("modalDesc").textContent =
+  "Genre: " + d.category + " | Year: " + d.year + " | " + d.description;
  const player=document.getElementById("player");player.innerHTML="";
  if(d.videoEmbed && /^https:\/\/(www\.youtube-nocookie\.com\/embed\/|www\.youtube\.com\/embed\/|player\.vimeo\.com\/video\/)/.test(d.videoEmbed)){
   const frame=document.createElement("iframe");frame.src=d.videoEmbed;frame.title=d.title;frame.allow="accelerometer; autoplay; encrypted-media; picture-in-picture";frame.allowFullscreen=true;player.appendChild(frame);
