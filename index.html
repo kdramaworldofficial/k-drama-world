@@ -50,6 +50,7 @@ footer{border-top:1px solid var(--line);padding:25px 5%;color:var(--muted);font-
 <footer id="about">© 2026 K-DRAMA WORLD · Independent fan-inspired drama discovery concept. Not affiliated with any broadcaster or streaming service.<br>For copyright questions or content removal, add a contact email before publishing.</footer>
 <div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
  <div class="dialog"><div class="dialog-top"><h2 id="modalTitle">Drama title</h2><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>
+  <img id="modalPoster" style="width:100%;max-height:350px;object-fit:contain;border-radius:12px;margin:12px 0;"> 
  <div class="player" id="player">A licensed video player will appear here when you add its embed link.</div>
  <p id="modalDesc" style="color:#c9c9d2;line-height:1.6"></p><div id="downloadArea"></div>
  </div>
@@ -82,6 +83,7 @@ function render(){
 }
 function openDrama(d){
  document.getElementById("modalTitle").textContent=d.title;
+  document.getElementById("modalPoster").src = d.poster || "";
  document.getElementById("modalDesc").textContent=d.description;
  const player=document.getElementById("player");player.innerHTML="";
  if(d.videoEmbed && /^https:\/\/(www\.youtube-nocookie\.com\/embed\/|www\.youtube\.com\/embed\/|player\.vimeo\.com\/video\/)/.test(d.videoEmbed)){
