@@ -97,4 +97,29 @@ document.getElementById("search").addEventListener("input",render);
 document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{document.querySelector(".filter.active").classList.remove("active");b.classList.add("active");activeCategory=b.dataset.cat;render()}));
 render();
 </script>
+  
 </body></html>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const supabaseClient = window.supabase.createClient(
+  "https://ellhrceasewpfthiobkj.supabase.co",
+  "sb_publishable_wZv-_GoAURO1YFe5BYXp_w_aGyw6IcJ"
+);
+
+async function loadDramas() {
+  const { data, error } = await supabaseClient
+    .from("dramas")
+    .select("*");
+
+  if (error) {
+    console.error(error);
+    return;
+  }
+
+  console.log("Dramas:", data);
+}
+
+loadDramas();
+</script>
