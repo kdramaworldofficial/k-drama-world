@@ -1,1 +1,149 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K-DRAMA WORLD ADMIN</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body {
+  background:#09090d;
+  color:white;
+  font-family:Arial,sans-serif;
+  padding:25px;
+}
+.box {
+  max-width:450px;
+  margin:50px auto;
+  background:#191922;
+  padding:25px;
+  border-radius:15px;
+}
+input,button,textarea,select {
+  width:100%;
+  box-sizing:border-box;
+  padding:13px;
+  margin:9px 0;
+  border-radius:8px;
+  border:1px solid #444;
+}
+button {
+  background:#e50914;
+  color:white;
+  font-weight:bold;
+}
+.hidden {display:none}
+</style>
+</head>
+<body>
+
+<div class="box" id="login">
+<h2>Admin Login</h2>
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button id="loginBtn">LOGIN</button>
+<p id="message"></p>
+</div>
+
+<div class="box hidden" id="dashboard">
+<h2>K-DRAMA WORLD</h2>
+<h3>Admin Dashboard</h3>
+<p>Welcome, Admin!</p>
+
+<input id="title" placeholder="Drama Title">
+<textarea id="description" placeholder="Description"></textarea>
+<input id="category" placeholder="Category">
+<input id="year" type="number" placeholder="Release Year">
+
+<button id="addBtn">ADD DRAMA</button>
+<button id="logoutBtn">LOGOUT</button>
+<p id="status"></p>
+</div>
+
+<script>
+const db = window.supabase.createClient(
+ "https://ellhrceasewpfthiobkj.supabase.co",
+ "sb_publishable_wZv-_GoAURO1YFe5BYXp_w_aGyw6IcJ"
+);
+
+const loginBox = document.getElementById("login");
+const dashboard = document.getElementById("dashboard");
+const message = document.getElementById("message");
+
+async function checkAdmin() {
+ const {data:{user}} = await db.auth.getUser();
+
+ if (!user) return;
+
+ const {data,error} = await db
+  .from("admin_users")
+  .select("user_id")
+  .eq("user_id",user.id)
+  .maybeSingle();
+
+ if (error || !data) {
+  await db.auth.signOut();
+  message.textContent = "Admin access denied.";
+  return;
+ }
+
+ loginBox.classList.add("hidden");
+ dashboard.classList.remove("hidden");
+}
+
+document.getElementById("loginBtn").onclick = async () => {
+ const {error} = await db.auth.signInWithPassword({
+  email:document.getElementById("email").value,
+  password:document.getElementById("password").value
+ });
+
+ if (error) {
+  message.textContent = error.message;
+  return;
+ }
+
+ await checkAdmin();
+};
+
+document.getElementById("addBtn").onclick = async () => {
+ const status = document.getElementById("status");
+ status.textContent = "Saving...";
+
+ const {data:{user}} = await db.auth.getUser();
+
+ const {data:admin} = await db
+  .from("admin_users")
+  .select("user_id")
+  .eq("user_id",user.id)
+  .maybeSingle();
+
+ if (!admin) {
+  status.textContent = "Access denied.";
+  return;
+ }
+
+ const {error} = await db.from("dramas").insert({
+  title:document.getElementById("title").value,
+  description:document.getElementById("description").value,
+  category:document.getElementById("category").value,
+  release_year:Number(document.getElementById("year").value),
+  is_published:true
+ });
+
+ status.textContent = error
+  ? error.message
+  : "Drama added successfully!";
+
+};
+
+document.getElementById("logoutBtn").onclick = async () => {
+ await db.auth.signOut();
+ location.reload();
+};
+
+checkAdmin();
+</script>
+</body>
+</html>
+
