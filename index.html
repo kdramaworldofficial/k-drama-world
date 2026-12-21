@@ -98,4 +98,51 @@ document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{
 render();
 </script>
   
+<div id="drama-list"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db = window.supabase.createClient(
+  "https://ellhrceasewpfthiobkj.supabase.co",
+  "sb_publishable_wZv-_GoAURO1YFe5BYXp_w_aGyw6IcJ"
+);
+
+async function loadDramas() {
+  const container = document.getElementById("drama-list");
+  container.innerHTML = "Loading dramas...";
+
+  const { data, error } = await db
+    .from("dramas")
+    .select("*")
+    .eq("is_published", true);
+
+  if (error) {
+    container.textContent = error.message;
+    return;
+  }
+
+  if (!data.length) {
+    container.textContent = "No dramas found.";
+    return;
+  }
+
+  container.innerHTML = data.map(d => `
+    <div style="background:#222;color:white;padding:15px;margin:12px;border-radius:12px">
+      <h2>${escapeHTML(d.title)}</h2>
+      <p>${escapeHTML(d.description || "")}</p>
+      <p>${escapeHTML(d.category || "")}</p>
+    </div>
+  `).join("");
+}
+
+function escapeHTML(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+loadDramas();
+</script>
+
 </body></html>
